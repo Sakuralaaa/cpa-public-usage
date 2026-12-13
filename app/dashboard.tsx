@@ -110,20 +110,20 @@ export function Dashboard({ initial }: { initial: PublicSnapshot | null }) {
   const degraded = snapshot && (snapshot.sources.quota === "error" || snapshot.sources.usage === "error");
   const pools = snapshot?.pools ?? [];
   const supportedPools = pools.filter((pool) => pool.supported);
-  const unsupportedPools = pools.filter((pool) => !pool.supported);
   const accounts = snapshot?.accounts ?? [];
   const timeZone = snapshot?.timeZone ?? "UTC";
   const [range, setRange] = useState<RangeKey>("24h");
   const [metric, setMetric] = useState<Metric>("tokens");
-  // With few accounts the model breakdown moves to the right column so both columns stay balanced.
-  const sideModels = accounts.length <= 3;
 
+  // Spacing scale: 16px between cards/sections, 24px card padding and header gap.
+  // Desktop: header + pool row + a main row that fills the rest of the viewport; both columns stretch
+  // to the same height and scroll inside.
   return (
-    <main className="mx-auto flex w-full max-w-[1320px] min-[1800px]:max-w-[1480px] flex-col px-4 pb-8 pt-6 sm:px-6 sm:pt-9 lg:h-dvh lg:min-h-[660px] lg:overflow-hidden lg:px-8 lg:pb-6 lg:pt-7">
-      <header className="mb-5 flex shrink-0 items-start justify-between gap-4">
+    <main className="mx-auto flex w-full max-w-[1320px] min-[1800px]:max-w-[1480px] flex-col gap-4 px-4 py-6 sm:px-6 lg:h-dvh lg:min-h-[640px] lg:overflow-hidden lg:px-8 lg:py-6">
+      <header className="mb-2 flex shrink-0 items-center justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="truncate text-[22px] font-semibold leading-tight tracking-[-0.02em] sm:text-[24px]">{snapshot?.title ?? "服务状态"}</h1>
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px]" style={{ color: "var(--ink-3)" }}>
+          <h1 className="truncate text-[22px] font-semibold leading-7 tracking-[-0.02em] sm:text-[24px] sm:leading-8">{snapshot?.title ?? "服务状态"}</h1>
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] leading-5" style={{ color: "var(--ink-3)" }}>
             <span className="inline-flex items-center gap-1.5" style={{ color: degraded ? "var(--warn)" : "var(--ink-2)" }}>
               <span className="relative inline-flex h-2 w-2">
                 <span className="absolute inset-0 rounded-full opacity-25" style={{ background: degraded ? "var(--warn)" : "var(--ok)", transform: "scale(1.75)" }} />
@@ -158,52 +158,42 @@ export function Dashboard({ initial }: { initial: PublicSnapshot | null }) {
       </header>
 
       {degraded ? (
-        <p className="mb-3 shrink-0 text-[13px]" style={{ color: "var(--warn)" }}>
+        <p className="shrink-0 text-[13px] leading-5" style={{ color: "var(--warn)" }}>
           {t.sourceDown}
         </p>
       ) : null}
 
       {supportedPools.length > 0 ? <Pools pools={supportedPools} t={t} now={now} /> : null}
-      {unsupportedPools.length > 0 ? (
-        <p className="-mt-2 mb-4 flex shrink-0 flex-wrap gap-x-4 gap-y-1 px-1 text-[12.5px]" style={{ color: "var(--ink-3)" }}>
-          {unsupportedPools.map((pool) => (
-            <span key={pool.providerType}>
-              {providerName(pool.providerType)} · {t.available} {pool.available}/{pool.total} · {t.noQuota}
-            </span>
-          ))}
-        </p>
-      ) : null}
 
-      {/* Row is as tall as the taller column, capped by the viewport (then columns scroll inside). */}
-      <div className="grid grid-cols-1 gap-4 lg:min-h-0 lg:flex-initial lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
-        {snapshot?.usage ? (
-          <UsageSection
-            usage={snapshot.usage}
-            showCost={snapshot.showCost}
-            t={t}
-            lang={lang}
-            timeZone={timeZone}
-            range={range}
-            setRange={setRange}
-            metric={metric}
-            setMetric={setMetric}
-            inlineModels={!sideModels}
-          />
-        ) : (
-          <section className="panel flex items-center justify-center px-5 py-12 text-[14px]" style={{ color: "var(--ink-3)" }}>
-            {t.noUsage}
-          </section>
-        )}
-        <div className="flex min-h-0 flex-col gap-4 lg:self-start lg:max-h-full">
-          <AccountsCard accounts={accounts} pools={pools} t={t} now={now} />
-          {snapshot?.usage && sideModels ? <ModelsCard data={snapshot.usage[range]} metric={metric} showCost={snapshot.showCost} t={t} lang={lang} /> : null}
-        </div>
+      <div className="grid grid-cols-1 gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)]">
+        <UsageSection
+          usage={snapshot?.usage ?? null}
+          showCost={snapshot?.showCost ?? false}
+          t={t}
+          lang={lang}
+          timeZone={timeZone}
+          range={range}
+          setRange={setRange}
+          metric={metric}
+          setMetric={setMetric}
+        />
+        <AccountsCard accounts={accounts} pools={pools} t={t} now={now} />
       </div>
 
-      <footer className="mt-8 text-center text-[12.5px] sm:hidden" style={{ color: "var(--ink-3)" }}>
+      <footer className="pt-4 text-center text-[12.5px] sm:hidden" style={{ color: "var(--ink-3)" }}>
         {t.footer(snapshot?.cacheSeconds ?? 60)}
       </footer>
     </main>
+  );
+}
+
+/** Shared card header: identical height, padding and divider in every card so titles line up across columns. */
+function CardHeader({ title, children }: { title: string; children?: React.ReactNode }) {
+  return (
+    <div className="flex h-14 shrink-0 items-center justify-between gap-3 border-b px-6" style={{ borderColor: "var(--line)" }}>
+      <h2 className="truncate text-[15px] font-semibold leading-5 tracking-[-0.01em]">{title}</h2>
+      <div className="flex shrink-0 items-center">{children}</div>
+    </div>
   );
 }
 
@@ -232,14 +222,20 @@ function ThemeIcon({ kind }: { kind: ThemePref }) {
 
 // ---------------- pools ----------------
 
+// Equal columns with the same 16px gap as the main row, so 2- and 4-pool rows share its centre gutter.
+const POOL_COLS: Record<number, string> = {
+  1: "grid-cols-1",
+  2: "grid-cols-1 sm:grid-cols-2",
+  3: "grid-cols-1 sm:grid-cols-3",
+  4: "grid-cols-2 lg:grid-cols-4",
+};
+
 function Pools({ pools, t, now }: { pools: ProviderPool[]; t: Dict; now: number }) {
-  // 1–2 pools: wide horizontal strips; 3+: compact grid.
-  const wide = pools.length <= 2;
-  const cols = wide ? (pools.length === 1 ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2") : pools.length === 3 ? "grid-cols-2 lg:grid-cols-3" : "grid-cols-2 lg:grid-cols-4";
+  const cols = POOL_COLS[pools.length] ?? "grid-cols-2 lg:grid-cols-4";
   return (
-    <section className={`mb-4 grid shrink-0 gap-3 lg:gap-4 ${cols}`}>
+    <section className={`grid shrink-0 gap-4 ${cols}`}>
       {pools.map((pool) =>
-        wide ? (
+        pools.length === 1 ? (
           <PoolStrip key={`${pool.provider}:${pool.providerType}`} pool={pool} t={t} now={now} />
         ) : (
           <PoolCard key={`${pool.provider}:${pool.providerType}`} pool={pool} t={t} now={now} />
@@ -253,31 +249,34 @@ function PoolStrip({ pool, t, now }: { pool: ProviderPool; t: Dict; now: number 
   const reset = countdown(pool.nextResetAt, now, t);
   const pct = pool.remainingPercent;
   return (
-    <div className="panel flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:gap-6">
-      <div className="flex items-baseline justify-between gap-3 sm:w-[150px] sm:shrink-0 sm:flex-col sm:items-start sm:gap-0.5">
-        <span className="text-[15px] font-semibold tracking-[-0.01em]">{providerName(pool.providerType)}</span>
-        <span className="text-[12.5px]" style={{ color: "var(--ink-3)" }}>
+    <div className="panel flex flex-col gap-3 px-6 py-4 sm:h-[76px] sm:flex-row sm:items-center sm:gap-6 sm:py-0">
+      <div className="flex items-baseline justify-between gap-3 sm:w-[160px] sm:shrink-0 sm:flex-col sm:items-start sm:gap-0.5">
+        <span className="text-[15px] font-semibold leading-5 tracking-[-0.01em]">{providerName(pool.providerType)}</span>
+        <span className="text-[12.5px] leading-5" style={{ color: "var(--ink-3)" }}>
           {t.available} <span className="num" style={{ color: "var(--ink-2)" }}>{pool.available}</span>/{pool.total} {t.accountsUnit}
         </span>
       </div>
-      <div className="flex min-w-0 flex-1 items-center gap-5">
-        <div className="flex shrink-0 items-baseline gap-1">
-          <span className="num text-[30px] font-semibold leading-none tracking-[-0.03em]">{pct === null ? "–" : Math.round(pct)}</span>
+      <div className="flex min-w-0 flex-1 items-center gap-6">
+        <div className="flex w-[104px] shrink-0 items-baseline gap-1">
+          <span className="num text-[28px] font-semibold leading-none tracking-[-0.03em]">{pct === null ? "–" : Math.round(pct)}</span>
           <span className="text-[13px]" style={{ color: "var(--ink-3)" }}>
             % {t.remaining}
           </span>
         </div>
-        <div className="min-w-0 flex-1">
-          <div className="track h-2">
-            <div className="h-full rounded-full transition-all" style={{ width: `${pct ?? 0}%`, background: tone(pct ?? 0) }} />
-          </div>
-          {reset ? (
-            <p className="mt-1.5 truncate text-[12px]" style={{ color: "var(--ink-3)" }}>
-              {t.nextReset} · {reset}
-            </p>
-          ) : null}
+        <div className="track h-2 min-w-0 flex-1">
+          <div className="h-full rounded-full transition-all" style={{ width: `${pct ?? 0}%`, background: tone(pct ?? 0) }} />
         </div>
+        {reset ? (
+          <span className="hidden shrink-0 text-right text-[12.5px] sm:block" style={{ color: "var(--ink-3)" }}>
+            {t.nextReset} · <span className="num">{reset}</span>
+          </span>
+        ) : null}
       </div>
+      {reset ? (
+        <p className="-mt-1 text-[12px] leading-4 sm:hidden" style={{ color: "var(--ink-3)" }}>
+          {t.nextReset} · {reset}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -286,16 +285,16 @@ function PoolCard({ pool, t, now }: { pool: ProviderPool; t: Dict; now: number }
   const reset = countdown(pool.nextResetAt, now, t);
   const pct = pool.remainingPercent;
   return (
-    <div className="panel px-4 py-3.5 sm:px-5 sm:py-4">
-      <div className="flex items-center justify-between gap-2">
+    <div className="panel flex flex-col px-6 py-4">
+      <div className="flex h-5 items-center justify-between gap-2">
         <span className="truncate text-[14px] font-semibold tracking-[-0.01em]">{providerName(pool.providerType)}</span>
         <span className="shrink-0 text-[12.5px]" style={{ color: "var(--ink-3)" }}>
           <span className="num" style={{ color: "var(--ink-2)" }}>{pool.available}</span>/{pool.total}
         </span>
       </div>
-      <div className="mt-2 flex items-baseline gap-1">
+      <div className="mt-3 flex h-7 items-end gap-1">
         <span className="num text-[28px] font-semibold leading-none tracking-[-0.03em]">{pct === null ? "–" : Math.round(pct)}</span>
-        <span className="text-[13px]" style={{ color: "var(--ink-3)" }}>
+        <span className="text-[13px] leading-none" style={{ color: "var(--ink-3)" }}>
           % {t.remaining}
         </span>
       </div>
@@ -303,7 +302,7 @@ function PoolCard({ pool, t, now }: { pool: ProviderPool; t: Dict; now: number }
         <div className="h-full rounded-full transition-all" style={{ width: `${pct ?? 0}%`, background: tone(pct ?? 0) }} />
       </div>
       <p className="mt-2 h-4 truncate text-[12px] leading-4" style={{ color: "var(--ink-3)" }}>
-        {reset ? `${t.nextReset} · ${reset}` : ""}
+        {reset ? `${t.nextReset} · ${reset}` : "\u00a0"}
       </p>
     </div>
   );
@@ -311,31 +310,34 @@ function PoolCard({ pool, t, now }: { pool: ProviderPool; t: Dict; now: number }
 
 // ---------------- accounts ----------------
 
+const STATUS_ORDER: AccountStatus[] = ["ok", "exhausted", "logged-out", "stale", "disabled", "unsupported", "unknown"];
+
 function AccountsCard({ accounts, pools, t, now }: { accounts: PublicAccount[]; pools: ProviderPool[]; t: Dict; now: number }) {
   const groups = groupAccounts(accounts);
+  const counts = STATUS_ORDER.map((s) => [s, accounts.filter((a) => a.status === s).length] as const).filter(([, n]) => n > 0);
   return (
-    <section className="panel flex min-h-0 flex-col overflow-hidden lg:shrink">
-      <div className="flex shrink-0 items-center justify-between gap-3 px-5 pb-3 pt-4">
-        <h2 className="text-[15px] font-semibold tracking-[-0.01em]">{t.accountList}</h2>
-        <span className="num rounded-md px-1.5 text-[12px] leading-5" style={{ color: "var(--ink-2)", background: "var(--track)" }}>
+    <section className="panel flex min-h-0 flex-col overflow-hidden">
+      <CardHeader title={t.accountList}>
+        <span className="num rounded-md px-2 text-[12px] leading-6" style={{ color: "var(--ink-2)", background: "var(--track)" }}>
           {accounts.length}
         </span>
-      </div>
+      </CardHeader>
       {accounts.length > 0 ? (
-        <div className="scroll-area max-h-[70vh] min-h-0 pb-1 lg:max-h-none lg:flex-1">
-          {groups.map(([type, list]) => {
+        <div className="scroll-area max-h-[70vh] min-h-0 lg:max-h-none lg:flex-1">
+          {groups.map(([type, list], gi) => {
             const pool = pools.find((p) => p.providerType === type);
             return (
               <div key={type}>
                 <div
-                  className="sticky top-0 z-10 flex items-center justify-between px-5 py-2 text-[12.5px]"
-                  style={{ background: "var(--panel-solid)", color: "var(--ink-3)", borderTop: "1px solid var(--line)", borderBottom: "1px solid var(--line)" }}
+                  className="sticky top-0 z-10 flex h-9 items-center justify-between px-6 text-[12.5px]"
+                  style={{ background: "var(--panel-solid)", color: "var(--ink-3)", borderTop: gi === 0 ? "none" : "1px solid var(--line)", borderBottom: "1px solid var(--line)" }}
                 >
                   <span className="font-medium" style={{ color: "var(--ink-2)" }}>
                     {providerName(type)}
                   </span>
                   {pool ? (
                     <span>
+                      {pool.supported ? null : <span className="mr-2">{t.noQuota} ·</span>}
                       {t.available} <span className="num" style={{ color: "var(--ink-2)" }}>{pool.available}</span>/{pool.total}
                     </span>
                   ) : null}
@@ -348,10 +350,23 @@ function AccountsCard({ accounts, pools, t, now }: { accounts: PublicAccount[]; 
           })}
         </div>
       ) : (
-        <p className="px-5 pb-10 pt-6 text-center text-[14px]" style={{ color: "var(--ink-3)" }}>
+        <div className="flex min-h-[160px] flex-1 items-center justify-center text-[14px]" style={{ color: "var(--ink-3)" }}>
           {t.noAccounts}
-        </p>
+        </div>
       )}
+      {counts.length > 0 ? (
+        <div className="mt-auto flex min-h-11 shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-t px-6 py-3 text-[12.5px] leading-5" style={{ borderColor: "var(--line)", color: "var(--ink-3)" }}>
+          {counts.map(([s, n]) => (
+            <span key={s} className="inline-flex shrink-0 items-center gap-1.5">
+              <span className="h-1.5 w-1.5 rounded-full" style={{ background: STATUS_COLOR[s] }} />
+              {t.status[s]}
+              <span className="num font-medium" style={{ color: "var(--ink-2)" }}>
+                {n}
+              </span>
+            </span>
+          ))}
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -375,8 +390,8 @@ const STATUS_COLOR: Record<AccountStatus, string> = {
 function AccountRow({ account, t, now, first }: { account: PublicAccount; t: Dict; now: number; first: boolean }) {
   const dim = account.status === "logged-out" || account.status === "disabled";
   return (
-    <div className="px-5 py-3.5" style={{ borderTop: first ? "none" : "1px solid var(--line)", opacity: dim ? 0.6 : 1 }}>
-      <div className="flex items-center justify-between gap-2">
+    <div className="px-6 py-4" style={{ borderTop: first ? "none" : "1px solid var(--line)", opacity: dim ? 0.6 : 1 }}>
+      <div className="flex h-6 items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <span className="truncate text-[14px] font-medium">{account.alias}</span>
           {account.plan ? (
@@ -396,19 +411,19 @@ function AccountRow({ account, t, now, first }: { account: PublicAccount; t: Dic
             const reset = countdown(w.resetsAt, now, t);
             return (
               <div key={w.id} className="min-w-0">
-                <div className="mb-1.5 flex items-baseline justify-between gap-2 text-[12.5px]">
+                <div className="mb-1.5 flex h-5 items-center justify-between gap-2 text-[12.5px]">
                   <span className="truncate" style={{ color: "var(--ink-2)" }}>
                     {windowLabel(w, t)}
                   </span>
-                  <span className="num shrink-0 font-medium" style={{ color: "var(--ink)" }}>
+                  <span className="num w-12 shrink-0 text-right font-medium" style={{ color: "var(--ink)" }}>
                     {Math.round(w.remainingPercent)}%
                   </span>
                 </div>
                 <div className="track h-1.5">
                   <div className="h-full rounded-full" style={{ width: `${w.remainingPercent}%`, background: tone(w.remainingPercent) }} />
                 </div>
-                <div className="mt-1 h-4 truncate text-[12px] leading-4" style={{ color: "var(--ink-3)" }}>
-                  {reset ? `${reset}${t.resetsIn}` : w.resetsAt === null && w.usedPercent === 0 ? t.notStarted : ""}
+                <div className="mt-1.5 h-4 truncate text-[12px] leading-4" style={{ color: "var(--ink-3)" }}>
+                  {reset ? `${reset}${t.resetsIn}` : w.resetsAt === null && w.usedPercent === 0 ? t.notStarted : "\u00a0"}
                 </div>
               </div>
             );
@@ -433,9 +448,8 @@ function UsageSection({
   setRange,
   metric,
   setMetric,
-  inlineModels,
 }: {
-  usage: NonNullable<PublicSnapshot["usage"]>;
+  usage: PublicSnapshot["usage"] | null;
   showCost: boolean;
   t: Dict;
   lang: Lang;
@@ -444,49 +458,54 @@ function UsageSection({
   setRange: (r: RangeKey) => void;
   metric: Metric;
   setMetric: (m: Metric) => void;
-  inlineModels: boolean;
 }) {
-  const data = usage[range];
   const metrics: Metric[] = showCost ? ["requests", "tokens", "cost"] : ["requests", "tokens"];
   const fmt = (m: Metric, v: number) => (m === "cost" ? money(v) : compact(v, lang));
+  const data = usage ? usage[range] : null;
 
   return (
-    <section className="panel flex flex-col overflow-hidden lg:min-h-0">
-      <div className="flex shrink-0 items-center justify-between gap-3 px-5 pb-3 pt-4">
-        <h2 className="text-[15px] font-semibold tracking-[-0.01em]">{t.usage}</h2>
-        <div className="seg" role="group">
-          {(["24h", "7d", "30d"] as RangeKey[]).map((key) => (
-            <button key={key} aria-pressed={range === key} onClick={() => setRange(key)}>
-              {key}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="flex shrink-0 flex-col px-5 lg:min-h-[300px] lg:flex-1">
-        <div className={`grid shrink-0 gap-2 sm:gap-2.5 ${showCost ? "grid-cols-3" : "grid-cols-2"}`}>
-          {metrics.map((m) => {
-            const value = m === "cost" ? (data.cost ?? 0) : data[m];
-            return (
-              <button key={m} onClick={() => setMetric(m)} aria-pressed={metric === m} className="tile min-w-0 px-3 py-2.5 text-left sm:px-3.5">
-                <div className="flex items-center gap-1.5 truncate text-[12.5px]" style={{ color: metric === m ? "var(--accent)" : "var(--ink-3)" }}>
-                  {t[m]}
-                </div>
-                <div className="num mt-1 truncate text-[19px] font-semibold leading-7 tracking-[-0.02em] sm:text-[22px]">{fmt(m, value)}</div>
+    <section className="panel flex min-h-0 flex-col overflow-hidden">
+      <CardHeader title={t.usage}>
+        {usage ? (
+          <div className="seg" role="group">
+            {(["24h", "7d", "30d"] as RangeKey[]).map((key) => (
+              <button key={key} aria-pressed={range === key} onClick={() => setRange(key)}>
+                {key}
               </button>
-            );
-          })}
-        </div>
-        <Chart data={data} metric={metric} range={range} lang={lang} t={t} timeZone={timeZone} fmt={(v) => fmt(metric, v)} />
-      </div>
-      {inlineModels && data.models.length > 0 ? (
-        <div className="mt-4 flex min-h-0 shrink flex-col border-t lg:max-h-[38%]" style={{ borderColor: "var(--line)" }}>
-          <div className="shrink-0 px-5 pb-2 pt-3 text-[12.5px]" style={{ color: "var(--ink-3)" }}>
-            {t.byModel}
+            ))}
           </div>
-          <Models data={data} metric={metric} fmt={(v) => fmt(metric, v)} t={t} />
+        ) : null}
+      </CardHeader>
+      {data ? (
+        <div className="flex min-h-0 flex-1 flex-col gap-4 p-6">
+          <div className={`grid shrink-0 gap-3 sm:gap-4 ${showCost ? "grid-cols-3" : "grid-cols-2"}`}>
+            {metrics.map((m) => {
+              const value = m === "cost" ? (data.cost ?? 0) : data[m];
+              return (
+                <button key={m} onClick={() => setMetric(m)} aria-pressed={metric === m} className="tile h-[64px] min-w-0 px-3 text-left sm:h-[72px] sm:px-4 lg:[@media(max-height:760px)]:h-[64px]">
+                  <div className="truncate text-[12.5px] leading-5" style={{ color: metric === m ? "var(--accent)" : "var(--ink-3)" }}>
+                    {t[m]}
+                  </div>
+                  <div className="num mt-0.5 truncate text-[18px] font-semibold leading-7 tracking-[-0.02em] sm:mt-1 sm:text-[22px]">{fmt(m, value)}</div>
+                </button>
+              );
+            })}
+          </div>
+          <Chart data={data} metric={metric} range={range} lang={lang} t={t} timeZone={timeZone} fmt={(v) => fmt(metric, v)} />
+          {data.models.length > 0 ? (
+            <div className="flex shrink flex-col border-t pt-4 lg:max-h-[40%] lg:min-h-[100px]" style={{ borderColor: "var(--line)" }}>
+              <div className="mb-3 flex h-5 shrink-0 items-center justify-between text-[12.5px]" style={{ color: "var(--ink-3)" }}>
+                <span>{t.byModel}</span>
+                <span>{t[metric]}</span>
+              </div>
+              <Models data={data} metric={metric} fmt={(v) => fmt(metric, v)} t={t} />
+            </div>
+          ) : null}
         </div>
       ) : (
-        <div className="pb-5" />
+        <div className="flex min-h-[200px] flex-1 items-center justify-center text-[14px]" style={{ color: "var(--ink-3)" }}>
+          {t.noUsage}
+        </div>
       )}
     </section>
   );
@@ -523,8 +542,8 @@ function Chart({
   const caption = range === "24h" ? t.hourly : t.daily(range === "7d" ? 7 : 30);
 
   return (
-    <div className="mt-4 flex min-h-0 flex-col lg:flex-1">
-      <div className="mb-2 flex h-5 items-baseline justify-between gap-3 text-[12.5px]" style={{ color: "var(--ink-3)" }}>
+    <div className="flex min-h-0 flex-col lg:min-h-[140px] lg:flex-1">
+      <div className="mb-2 flex h-5 shrink-0 items-baseline justify-between gap-3 text-[12.5px]" style={{ color: "var(--ink-3)" }}>
         {hover !== null && points[hover] ? (
           <>
             <span className="truncate">{bucketLabel(points[hover]!.t, g, timeZone, lang, true)}</span>
@@ -544,7 +563,7 @@ function Chart({
           </>
         )}
       </div>
-      <div className="relative h-40 lg:h-auto lg:max-h-[440px] lg:min-h-[168px] lg:flex-1" onMouseLeave={() => setHover(null)}>
+      <div className="relative h-40 lg:h-auto lg:min-h-[88px] lg:flex-1" onMouseLeave={() => setHover(null)}>
         {/* faint guides */}
         {[0, 50].map((top) => (
           <div key={top} className="pointer-events-none absolute inset-x-0 border-t border-dashed" style={{ top: `${top}%`, borderColor: "var(--line)" }} />
@@ -581,9 +600,9 @@ function Chart({
           </div>
         ) : null}
       </div>
-      <div className="mt-2 flex text-[11.5px]" style={{ color: "var(--ink-3)" }}>
+      <div className="mt-2 flex h-4 shrink-0 text-[11.5px] leading-4" style={{ color: "var(--ink-3)" }}>
         {points.map((p, i) => (
-          <div key={p.t} className="flex min-w-0 flex-1 justify-center">
+          <div key={p.t} className={`flex min-w-0 flex-1 ${i === n - 1 ? "justify-end" : i === 0 ? "justify-start" : "justify-center"}`}>
             {(n - 1 - i) % every === 0 ? <span className="num whitespace-nowrap">{bucketLabel(p.t, g, timeZone, lang)}</span> : null}
           </div>
         ))}
@@ -592,54 +611,31 @@ function Chart({
   );
 }
 
-function ModelsCard({ data, metric, showCost, t, lang }: { data: UsageRange; metric: Metric; showCost: boolean; t: Dict; lang: Lang }) {
-  const fmt = (v: number) => (metric === "cost" && showCost ? money(v) : compact(v, lang));
-  return (
-    <section className="panel flex min-h-0 shrink-0 flex-col overflow-hidden lg:max-h-[45%]">
-      <div className="flex shrink-0 items-center justify-between gap-3 px-5 pb-2 pt-4">
-        <h2 className="text-[15px] font-semibold tracking-[-0.01em]">{t.byModel}</h2>
-        <span className="text-[12.5px]" style={{ color: "var(--ink-3)" }}>
-          {t[metric]}
-        </span>
-      </div>
-      {data.models.length > 0 ? (
-        <Models data={data} metric={metric} t={t} fmt={fmt} />
-      ) : (
-        <p className="px-5 pb-6 pt-1 text-[13px]" style={{ color: "var(--ink-3)" }}>
-          {t.noUsage}
-        </p>
-      )}
-    </section>
-  );
-}
-
 function Models({ data, metric, t, fmt }: { data: UsageRange; metric: Metric; t: Dict; fmt: (v: number) => string }) {
   const rows = data.models.map((m) => ({ ...m, v: metric === "cost" ? (m.cost ?? 0) : m[metric] }));
   const total = rows.reduce((s, r) => s + r.v, 0) || 1;
   const sorted = [...rows].sort((a, b) => (a.model === "other" ? 1 : b.model === "other" ? -1 : b.v - a.v));
   return (
-    <div className="scroll-area min-h-0 flex-1 px-5 pb-5 pt-1">
-      <div>
-        <div className={`grid grid-cols-1 gap-x-8 gap-y-3 ${sorted.length > 2 ? "sm:grid-cols-2" : ""}`}>
-          {sorted.map((row) => (
-            <div key={row.model} className="min-w-0 text-[13px]">
-              <div className="mb-1.5 flex items-baseline justify-between gap-3">
-                <span className="truncate" style={{ color: "var(--ink-2)" }}>
-                  {row.model === "other" ? t.other : row.model}
+    <div className="scroll-area min-h-0 flex-1">
+      <div className={`grid grid-cols-1 gap-x-6 gap-y-3 ${sorted.length > 2 ? "sm:grid-cols-2" : ""}`}>
+        {sorted.map((row) => (
+          <div key={row.model} className="min-w-0 text-[13px]">
+            <div className="mb-1.5 flex h-5 items-center justify-between gap-3">
+              <span className="truncate" style={{ color: "var(--ink-2)" }}>
+                {row.model === "other" ? t.other : row.model}
+              </span>
+              <span className="flex shrink-0 items-center" style={{ color: "var(--ink-3)" }}>
+                <span className="num w-16 text-right font-medium" style={{ color: "var(--ink)" }}>
+                  {fmt(row.v)}
                 </span>
-                <span className="shrink-0" style={{ color: "var(--ink-3)" }}>
-                  <span className="num font-medium" style={{ color: "var(--ink)" }}>
-                    {fmt(row.v)}
-                  </span>
-                  <span className="num ml-1.5 inline-block w-9 text-right text-[12px]">{Math.round((row.v / total) * 100)}%</span>
-                </span>
-              </div>
-              <div className="track h-1">
-                <div className="h-full rounded-full" style={{ width: `${(row.v / total) * 100}%`, background: "var(--accent-bar)", opacity: 0.75 }} />
-              </div>
+                <span className="num w-10 text-right text-[12px]">{Math.round((row.v / total) * 100)}%</span>
+              </span>
             </div>
-          ))}
-        </div>
+            <div className="track h-1">
+              <div className="h-full rounded-full" style={{ width: `${(row.v / total) * 100}%`, background: "var(--accent-bar)", opacity: 0.75 }} />
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );

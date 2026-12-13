@@ -1,13 +1,13 @@
 // Smoke test: open the page and save screenshots, then report layout problems
 // (body scroll on desktop, horizontal overflow, truncated text, theme applied before paint).
 // Needs `playwright` resolvable from this file's location and a running server on BASE_URL.
-//   SCENARIO=rich|sparse  (prefix for file names)   THEMES=light,dark   SIZES=1440x900,1920x1080,390x844
+//   SCENARIO=rich|sparse  (prefix for file names)   THEMES=light,dark   SIZES=1440x900,1920x1080,1280x720,390x844
 import { chromium } from "playwright";
 const base = process.env.BASE_URL ?? "http://127.0.0.1:3000";
 const out = process.env.OUT_DIR ?? "shots";
 const scenario = process.env.SCENARIO ?? "rich";
 const themes = (process.env.THEMES ?? "light,dark").split(",");
-const sizes = (process.env.SIZES ?? "1440x900,1920x1080,390x844").split(",");
+const sizes = (process.env.SIZES ?? "1440x900,1920x1080,1280x720,390x844").split(",");
 const browser = await chromium.launch();
 for (const theme of themes) {
   for (const size of sizes) {
