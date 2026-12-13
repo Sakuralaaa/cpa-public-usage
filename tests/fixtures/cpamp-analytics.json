@@ -1,0 +1,6 @@
+{"generated_at_ms": 1797141600000, "granularity": "hour", "coverage": {"scope": "raw", "mode": "raw", "raw_complete": true, "core_aggregate_used": false, "raw_deleted_event_count": 0, "min_deleted_timestamp_ms": 0, "max_deleted_timestamp_ms": 0, "fidelity_limitations": []},
+ "summary": {"total_calls": 1520, "success_calls": 1498, "failure_calls": 22, "success_rate": 98.55, "input_tokens": 30100000, "output_tokens": 1900000, "total_tokens": 32000000, "total_cost": 41.237, "average_cost_per_call": 0.027},
+ "timeline": [{"bucket_ms": 1797138000000, "label": "13:00", "calls": 80, "tokens": 1500000, "total_tokens": 1500000, "success": 79, "failure": 1, "cost": 1.92}, {"bucket_ms": 1797141600000, "label": "14:00", "calls": 95, "tokens": 2100000, "total_tokens": 2100000, "success": 95, "failure": 0, "cost": 2.71}],
+ "model_stats": [{"model": "gpt-5.2-codex", "calls": 900, "total_tokens": 21000000, "cost": 25.1}, {"model": "claude-opus-4-6", "calls": 300, "total_tokens": 7000000, "cost": 12.0}, {"model": "gemini-3-pro", "calls": 200, "total_tokens": 3000000, "cost": 3.5}, {"model": "secret-user@example.com", "calls": 120, "total_tokens": 1000000, "cost": 0.637}],
+ "channel_share": [{"auth_index": "a1b2c3d4e5f60718", "account_snapshot": "alice.wonder@example.com", "calls": 900}],
+ "api_key_stats": [{"api_key_hash": "sk-live-abcdef0123456789", "calls": 10}]}

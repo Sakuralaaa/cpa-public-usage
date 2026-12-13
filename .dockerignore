@@ -1,0 +1,14 @@
+node_modules
+.next
+.git
+.github
+shots
+tests
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+Dockerfile
+docker-compose*.yml
+README*.md
+SECURITY-AUDIT.md

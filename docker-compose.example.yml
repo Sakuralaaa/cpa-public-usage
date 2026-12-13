@@ -1,0 +1,45 @@
+# Example: run cpa-public-usage next to an existing CLIProxyAPI (CPA) + CPAMP stack.
+#
+# Only this service publishes a port, and only on loopback, for your reverse proxy / tunnel.
+# CPA and CPAMP stay on the internal network; do NOT publish their ports to the internet.
+#
+#   cp .env.example .env   # fill in the keys
+#   docker compose -f docker-compose.example.yml up -d
+#
+# If CPA/CPAMP live in another compose project, attach to that project's network instead
+# (see the commented `networks` block at the bottom) and use their service names in .env.
+
+services:
+  cpa-public-usage:
+    image: ghcr.io/sakuralaaa/cpa-public-usage:latest
+    container_name: cpa-public-usage
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:3000:3000" # reverse proxy (Caddy/Nginx/Cloudflare Tunnel) → this
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - cpa_internal
+
+  # --- your existing services, shown for reference only (keep your own definitions) ---
+  # cli-proxy-api:
+  #   image: eceasy/cli-proxy-api:latest
+  #   # no `ports:` to the public internet; expose only on the internal network
+  #   networks: [cpa_internal]
+  #
+  # cpamp:
+  #   image: <your CPAMP image>
+  #   networks: [cpa_internal]
+
+networks:
+  cpa_internal: {}
+#  # Use an existing network created by your CPA compose project instead:
+#  cpa_internal:
+#    external: true
+#    name: cliproxyapi_default

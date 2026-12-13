@@ -1,0 +1,31 @@
+{
+  "name": "cpa-public-usage",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "mock": "node scripts/mock-upstreams.mjs",
+    "leak-check": "node scripts/leak-check.mjs"
+  },
+  "dependencies": {
+    "next": "16.5.1",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.5",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.2",
+    "vitest": "^5.1.2"
+  }
+}
