@@ -3,9 +3,14 @@
 一个**匿名、只读、脱敏**的公开额度 + 用量页面，给 [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)（CPA）和 CPAMP 用。
 作为旁路容器（sidecar）跑在你现有的 CPA / CPAMP 旁边，不需要换 CPA 镜像，也不需要挂载 auth 目录。
 
-![desktop](shots/desktop.png)
+![desktop, light](shots/rich-light-1440.png)
 
-<p align="center"><img src="shots/mobile.png" width="300" alt="mobile"></p>
+![desktop, dark](shots/rich-dark-1440.png)
+
+<p align="center"><img src="shots/sparse-light-1440.png" width="49%" alt="sparse data"> <img src="shots/sparse-dark-1440.png" width="49%" alt="sparse data, dark"></p>
+<p align="center"><img src="shots/sparse-light-390.png" width="260" alt="mobile"></p>
+
+浅色 / 深色 / 跟随系统 三种主题（右上角切换，记在浏览器本地，加载时不闪烁）。
 
 ## 它展示什么
 
@@ -34,7 +39,7 @@ cp .env.example .env
 | `SITE_TITLE` | 页面标题 | `服务状态` |
 | `HIDE_COST` | 隐藏费用估算 | `false` |
 | `HIDE_PROVIDERS` | 逗号分隔，完全隐藏某些类型，如 `qwen,antigravity` | 空 |
-| `TIME_ZONE` | 用量分桶时区 | `Asia/Shanghai` |
+| `TIME_ZONE` | 用量图表分桶与时间标签的时区（24 个小时桶 / 7、30 个自然日桶，空桶补零） | `Asia/Shanghai` |
 | `RATE_LIMIT_PER_MINUTE` | 每个客户端每分钟请求 `/api/public` 的上限 | `60` |
 | `TRUST_PROXY` | 用 `X-Forwarded-For` 识别客户端（在自己的反代/CDN 后面时为 `true`） | `true` |
 
@@ -93,7 +98,7 @@ status.example.com {
 
 ```bash
 npm ci
-npm run mock          # 本地 mock CPA(:8317) + CPAMP(:18317)
+npm run mock          # 本地 mock CPA(:8317) + CPAMP(:18317)；MOCK_SCENARIO=sparse npm run mock 为只有 1 个账号、2 次请求的稀疏数据
 CPA_BASE_URL=http://127.0.0.1:8317 CPA_MANAGEMENT_KEY=mock-mgmt-key \
 CPAMP_BASE_URL=http://127.0.0.1:18317 CPAMP_ADMIN_KEY=mock-admin-key npm run dev
 npm test              # vitest（含安全测试）

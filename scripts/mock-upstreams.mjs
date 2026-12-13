@@ -1,6 +1,7 @@
 // Local mock of CPA (management API, :8317) and CPAMP Manager Server (:18317) for development
 // and smoke tests. Shapes follow tests/fixtures (based on real CPA/CPAMP responses).
 // Usage: node scripts/mock-upstreams.mjs   (keys: CPA "mock-mgmt-key", CPAMP "mock-admin-key")
+// MOCK_SCENARIO=sparse → one Codex account, ~2 requests in one hour, one model (a fresh deployment).
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -10,6 +11,30 @@ const CPA_KEY = process.env.MOCK_CPA_KEY ?? "mock-mgmt-key";
 const CPAMP_KEY = process.env.MOCK_CPAMP_KEY ?? "mock-admin-key";
 const iso = (ms) => new Date(Date.now() + ms).toISOString();
 const H = 3_600_000;
+const SPARSE = process.env.MOCK_SCENARIO === "sparse";
+const SPARSE_AUTH = {
+  files: [
+    {
+      id: "codex-zoe@example.com-team.json", auth_index: "a1b2c3d4e5f60718", name: "codex-zoe@example.com-team.json", type: "codex", provider: "codex",
+      label: "zoe@example.com", status: "active", disabled: false, unavailable: false, email: "zoe@example.com",
+      path: "/root/.cli-proxy-api/codex-zoe@example.com-team.json", id_token: { chatgpt_account_id: "acc-sparse-secret", plan_type: "team" },
+    },
+  ],
+};
+// Real CPAMP returns only non-empty buckets; sparse data is a single bucket ~2 hours ago.
+const sparseAnalytics = (body) => {
+  const day = body.include?.granularity === "day";
+  const t = Date.now() - 2 * H;
+  const bucket = day ? t - (t % (24 * H)) : t - (t % H);
+  const timeline = bucket >= body.from_ms ? [{ bucket_ms: bucket, label: "", calls: 2, tokens: 45, total_tokens: 45, success: 2, failure: 0, cost: 0 }] : [];
+  return {
+    generated_at_ms: Date.now(),
+    granularity: body.include?.granularity,
+    summary: { total_calls: 2, success_calls: 2, failure_calls: 0, success_rate: 100, total_tokens: 45, total_cost: 0 },
+    timeline,
+    model_stats: [{ model: "gpt-5.2-codex", calls: 2, total_tokens: 45, cost: 0 }],
+  };
+};
 
 const json = (res, status, body) => {
   res.writeHead(status, { "Content-Type": "application/json" });
@@ -34,6 +59,7 @@ const codex = (primary, secondary, primaryReset, secondaryReset, plan) => ({
 
 const upstreamFor = (authIndex, url) => {
   if (url.includes("wham/usage")) {
+    if (SPARSE && authIndex === "a1b2c3d4e5f60718") return codex(0, 0, 3 * 3600 + 54 * 60, 6 * 86400 + 22 * 3600, "team");
     if (authIndex === "a1b2c3d4e5f60718") return codex(22, 47, 2 * 3600 + 180, 3.5 * 86400, "plus");
     if (authIndex === "b2c3d4e5f6071829") return codex(8, 19, 4 * 3600, 6 * 86400, "pro");
     if (authIndex === "d4e5f60718293041") return codex(100, 88, 42 * 60, 2.2 * 86400, "plus");
@@ -59,7 +85,7 @@ const upstreamFor = (authIndex, url) => {
 
 createServer(async (req, res) => {
   if (req.headers.authorization !== `Bearer ${CPA_KEY}`) return json(res, 401, { error: "invalid management key" });
-  if (req.method === "GET" && req.url.startsWith("/v0/management/auth-files")) return json(res, 200, fixture("auth-files.json"));
+  if (req.method === "GET" && req.url.startsWith("/v0/management/auth-files")) return json(res, 200, SPARSE ? SPARSE_AUTH : fixture("auth-files.json"));
   if (req.method === "POST" && req.url === "/v0/management/api-call") {
     const body = await readBody(req);
     const upstream = upstreamFor(body.auth_index, body.url ?? "");
@@ -97,6 +123,7 @@ createServer(async (req, res) => {
   if (req.headers.authorization !== `Bearer ${CPAMP_KEY}`) return json(res, 401, { error: "invalid admin key" });
   if (req.method === "POST" && req.url === "/v0/management/monitoring/analytics") {
     const body = await readBody(req);
+    if (SPARSE) return json(res, 200, sparseAnalytics(body));
     const timeline = series(body.from_ms, body.to_ms, body.include?.granularity ?? "hour");
     const calls = timeline.reduce((s, p) => s + p.calls, 0);
     const tokens = timeline.reduce((s, p) => s + p.total_tokens, 0);

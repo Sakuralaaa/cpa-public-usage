@@ -27,3 +27,4 @@ Automated coverage: `tests/security.test.ts` (vitest, runs in CI) and `scripts/l
   bypass the per-client rate limit. The origin is still protected by the snapshot cache.
 - Server logs contain only generic messages ("credential list unavailable"), never shown to clients.
 - `generatedAt` reveals when the cache last refreshed; this is intended.
+- `timeZone` is the display zone from `TIME_ZONE` (validated against Intl as an IANA name, otherwise `UTC`), used to bucket and label the usage chart; the bucket timestamps already imply it. It also passes through `scrubSnapshot`.

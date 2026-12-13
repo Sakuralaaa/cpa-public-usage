@@ -146,7 +146,7 @@ describe("GET /api/public", () => {
     const text = await res.text();
     assertClean(text);
     const json = JSON.parse(text);
-    expect(Object.keys(json).sort()).toEqual(["accounts", "cacheSeconds", "generatedAt", "pools", "showCost", "sources", "title", "usage"]);
+    expect(Object.keys(json).sort()).toEqual(["accounts", "cacheSeconds", "generatedAt", "pools", "showCost", "sources", "timeZone", "title", "usage"]);
     expect(json.sources).toEqual({ quota: "ok", usage: "ok" });
     expect(json.accounts).toHaveLength(10);
     for (const account of json.accounts)

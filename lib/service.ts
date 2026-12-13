@@ -11,6 +11,7 @@ import {
   normalizeCodexUsage,
   normalizeGeminiCliQuota,
 } from "./normalize";
+import { fillBuckets, rangeStart, safeTimeZone, type Granularity } from "./buckets";
 import { assembleSnapshot, normalizeAnalytics, providerOf, safeProviderType, scrubSnapshot, type RawAccount } from "./publicize";
 import type { PublicSnapshot, QuotaWindow, UsageRange } from "./types";
 import {
@@ -165,17 +166,18 @@ const mapLimit = async <T, R>(items: T[], limit: number, fn: (item: T) => Promis
 
 const loadUsage = async (config: Config): Promise<PublicSnapshot["usage"]> => {
   const now = Date.now();
-  const hour = 3_600_000;
   const showCost = !config.hideCost;
-  const ranges: [keyof NonNullable<PublicSnapshot["usage"]>, number, "hour" | "day"][] = [
-    ["24h", 24 * hour, "hour"],
-    ["7d", 7 * 24 * hour, "day"],
-    ["30d", 30 * 24 * hour, "day"],
+  const timeZone = safeTimeZone(config.timeZone);
+  // Fixed bucket counts aligned to the display zone; the query starts at the first local bucket.
+  const ranges: [keyof NonNullable<PublicSnapshot["usage"]>, number, Granularity][] = [
+    ["24h", 24, "hour"],
+    ["7d", 7, "day"],
+    ["30d", 30, "day"],
   ];
   const results = await Promise.all(
-    ranges.map(async ([key, span, granularity]) => {
-      const payload = await fetchCpampAnalytics(config, now - span, now, granularity);
-      return [key, normalizeAnalytics(payload, showCost)] as const;
+    ranges.map(async ([key, count, granularity]) => {
+      const payload = await fetchCpampAnalytics(config, rangeStart(now, count, granularity, timeZone), now, granularity);
+      return [key, fillBuckets(normalizeAnalytics(payload, showCost), { now, count, granularity, timeZone })] as const;
     }),
   );
   return Object.fromEntries(results) as Record<"24h" | "7d" | "30d", UsageRange>;
@@ -202,6 +204,7 @@ const createSnapshot = async (): Promise<PublicSnapshot> => {
   const previous = state.snapshot;
   const fresh = assembleSnapshot({
     title: config.siteTitle,
+    timeZone: config.timeZone,
     cacheSeconds: config.cacheSeconds,
     showCost: !config.hideCost,
     sources: {

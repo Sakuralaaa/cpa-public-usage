@@ -55,6 +55,8 @@ export type UsageRange = {
 export type PublicSnapshot = {
   generatedAt: string;
   title: string;
+  /** IANA display zone for chart buckets and labels (validated, e.g. "Asia/Shanghai"). */
+  timeZone: string;
   /** Neutral source health flags; never names, URLs or versions of the upstream services. */
   sources: { quota: "ok" | "error" | "off"; usage: "ok" | "error" | "off" };
   pools: ProviderPool[];

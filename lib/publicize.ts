@@ -1,5 +1,6 @@
 // Pure functions that turn raw upstream data into the whitelisted public snapshot.
 // Every public object is rebuilt field by field: nothing from upstream is spread or passed through.
+import { safeTimeZone } from "./buckets";
 import { isRecord, isLoggedOut } from "./normalize";
 import type {
   AccountStatus,
@@ -273,12 +274,14 @@ export const assembleSnapshot = (input: {
   maskMode: "alias" | "partial";
   hideProviders: string[];
   usage: PublicSnapshot["usage"];
+  timeZone?: string;
   now?: Date;
 }): PublicSnapshot => {
   const { accounts, statuses } = buildAccounts(input.raws, { maskMode: input.maskMode, hideProviders: input.hideProviders });
   return {
     generatedAt: (input.now ?? new Date()).toISOString(),
     title: input.title.slice(0, 60),
+    timeZone: safeTimeZone(input.timeZone),
     sources: input.sources,
     pools: buildPools(statuses),
     accounts,
